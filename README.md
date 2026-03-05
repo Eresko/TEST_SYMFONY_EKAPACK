@@ -20,7 +20,7 @@ EKAPACK — это тестовое задание на Symfony 8, обеспе�
 
 1. **symfony_php** – PHP-контейнер с Symfony.
 2. **symfony_nginx** – Nginx для отдачи запросов.
-3. **symfony_db** – база данных (например, MySQL или PostgreSQL).
+3. **symfony_db** – база данных  PostgreSQL.
 4. **symfony_worker** – обработчик очередей, если нужен.
 
 ---
