@@ -1,0 +1,12 @@
+parameters:
+  app_url: '%env(APP_URL)%'
+
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false # по умолчанию для всех сервисов
+  App\:
+    resource: '../src/'
+    exclude:
+      - '../src/{DependencyInjection,Entity,Kernel,Tests}'

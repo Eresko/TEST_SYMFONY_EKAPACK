@@ -1,0 +1,26 @@
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    secret: '%env(APP_SECRET)%'
+    test: true
+    trusted_hosts:
+      - 'ekapack-symfony.zedform.ru'    # ваш основной домен
+      - '192.168.22.246'                # добавляем локальный IP
+      - '192.168.22.245'                # добавляем локальный IP
+      - 'localhost'
+    trusted_proxies: ['127.0.0.1', 'ваш nginx ip/подсеть']
+    trusted_headers:
+      - 'X-Forwarded-For'
+      - 'X-Forwarded-Proto'
+      - 'X-Forwarded-Host'
+    # Note that the session will be started ONLY if you read or write from it.
+    session: true
+    router:
+      default_uri: '%env(APP_URL)%'
+    #esi: true
+    #fragments: true
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file

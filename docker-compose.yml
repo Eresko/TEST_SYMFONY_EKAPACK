@@ -1,0 +1,92 @@
+services:
+  ekapack_symfony_app:
+    build: .
+    container_name: ekapack_symfony_php
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    environment:
+      APP_ENV: dev
+      APP_DEBUG: 1
+      DATABASE_URL: "pgsql://symfony:password@ekapack_symfony_postgres:5432/symfony?serverVersion=16&charset=utf8"
+      MESSENGER_TRANSPORT_DSN: "redis://ekapack_redis:6379/messages"
+    networks:
+      - ekapack_network
+    depends_on:
+      ekapack_symfony_postgres:
+        condition: service_healthy
+      ekapack_redis:
+        condition: service_healthy
+
+  ekapack_nginx:
+    image: nginx:alpine
+    container_name: ekapack_symfony_nginx
+    restart: unless-stopped
+    ports:
+      - "8090:80"   # внешний порт изменён
+    volumes:
+      - .:/var/www/html
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    networks:
+      - ekapack_network
+    depends_on:
+      - ekapack_symfony_app
+
+  ekapack_symfony_postgres:
+    image: postgres:16-alpine
+    container_name: ekapack_symfony_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: symfony
+      POSTGRES_USER: symfony
+      POSTGRES_PASSWORD: password
+    ports:
+      - "55432:5432"   # внешний порт изменён
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - ekapack_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U symfony -d symfony"]
+      interval: 5s
+      retries: 10
+      start_period: 5s
+      timeout: 5s
+
+  ekapack_redis:
+    image: redis:7-alpine
+    container_name: ekapack_symfony_redis
+    restart: unless-stopped
+    ports:
+      - "56379:6379"   # внешний порт изменён
+    networks:
+      - ekapack_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+      start_period: 5s
+      timeout: 3s
+
+  ekapack_symfony_worker:
+    build: .
+    container_name: ekapack_symfony_worker
+    restart: unless-stopped
+    command: php bin/console messenger:consume redis_transport -vv
+    volumes:
+      - .:/var/www/html
+    networks:
+      - ekapack_network
+    depends_on:
+      ekapack_symfony_postgres:
+        condition: service_healthy
+      ekapack_redis:
+        condition: service_healthy
+
+volumes:
+  db_data:
+
+networks:
+  ekapack_network:
+    driver: bridge

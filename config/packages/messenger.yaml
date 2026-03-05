@@ -1,0 +1,7 @@
+framework:
+  messenger:
+    transports:
+      redis_transport: 
+        dsn: 'redis://ekapack_redis:6379'
+    routing:
+      App\Message\UpdateStatusOrderMessage: redis_transport
