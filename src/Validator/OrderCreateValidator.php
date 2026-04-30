@@ -57,11 +57,10 @@ class OrderCreateValidator
                 throw new \InvalidArgumentException("Некорректные данные товара в позиции #$index");
             }
         }
-        $dto = new CreateOrderDto(
+        return new CreateOrderDto(
             $input['customer_id'] ?? null,
             $input['items'] ?? null
         );
 
-        return $dto;
     }
 }

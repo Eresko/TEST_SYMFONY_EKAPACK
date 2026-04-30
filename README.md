@@ -49,11 +49,8 @@ docker exec -it symfony_php cp .env.example .env
 # 6. Миграции базы данных
 docker exec -it symfony_php php bin/console doctrine:migrations:migrate
 
-# 7. Загрузка фикстур (опционально)
+# 7. Загрузка фикстур
 docker exec -it symfony_php php bin/console doctrine:fixtures:load
 
-# 8. Запуск обработчика очередей (при необходимости)
-docker exec -it symfony_worker php bin/console messenger:consume redis_transport -vv
-
-# 9. Готово! Проект доступен по адресу:
+# 8. Готово! Проект доступен по адресу:
 # http://localhost:8090
