@@ -2,6 +2,7 @@
 namespace App\Services\OrderServices;
 
 use App\Entity\Order;
+use App\Entity\Customer;
 use App\Enums\AllowTransactionEnum;
 use Illuminate\Support\Facades\DB;
 use App\Repository\OrderRepository;
@@ -31,11 +32,10 @@ class OrderService
     public function createOrder(CreateOrderDto $dto): array
     {
 
-        return $this->entityManager->getConnection()->transactional(function () use ($dto) {
-            $totalAmount = 0;
-            $products = [];
+        $order = $this->entityManager->getConnection()->transactional(function () use ($dto) {
+            $order = new Order();
             foreach ($dto->getItems() as $item) {
-                $product = $this->productRepository->getProductById($item['product_id']);
+                $product = $this->productRepository->find($item['product_id']);
 
                 if (!$product) {
                     throw new \Exception("Продукт не найден");
@@ -44,63 +44,33 @@ class OrderService
                 if ($product->getStockQuantity() < $item['quantity']) {
                     throw new \Exception("Недостаточно товаров для продукта {$product->getName()}");
                 }
+                $order->addItem($product, $item['quantity']);
 
-                $products[$item['product_id']] = $product;
-                $totalAmount += $item['quantity'] * $product->getPrice();
+                $product->setStockQuantity($product->getStockQuantity() - $item['quantity']);
+
             }
-            $order = $this->orderRepository->createOrder(
-                $dto->getCustomerId(),
-                $totalAmount
-            );
-            foreach ($dto->getItems() as $item) {
-                $product = $products[$item['product_id']];
+            $customer = $this->entityManager->getReference(Customer::class, $dto->getCustomerId());
+            $order->setCustomer($customer);
+            $this->entityManager->persist($order);
+            return $order;
 
-                $this->orderItemRepository->createOrderItem(
-                    $order->getId(),
-                    $item['product_id'],
-                    $item['quantity'],
-                    $product->getPrice(),
-                    $item['quantity'] * $product->getPrice()
-                );
-
-                $this->productRepository->decreaseStock(
-                    $item['product_id'],
-                    $item['quantity']
-                );
-            }
-
-            return [
-                'order_id' => $order->getId(),
-                'status' => 'успешно создан'
-            ];
         });
+        return [
+            'order_id' => $order->getId(),
+            'status' => 'успешно создан'
+        ];
     }
 
 
     /**
      * @param IndexOrderDto $dto
-     * @return Collection
+     * @return array
      */
     public function getOrders(IndexOrderDto $dto):array {
-        return $this->orderRepository->getOrderByFilter($dto)->map(function ($order)  {
-            $items = $order->getItems()->map(function ($item) {
-                return [
-                    'productName' => $item->getProduct()->getName(),
-                    'quantity' => $item->getQuantity(),
-                    'unitPrice' => $item->getUnitPrice(),
-                    'totalPrice' => $item->getQuantity() * $item->getUnitPrice(),
-                ];
-            })->getValues();
-            return new OrderResponse(
-                $order->getId(),
-                $order->getStatus(),
-                $order->getCustomer()->getName(),
-                $order->getTotalAmount(),
-                $order->getShippedAt(),
-                $order->getConfirmedAt(),
-                $items
-            );
-        })->getValues();
+        $orders = $this->orderRepository->getOrderByFilter($dto);
+
+        return array_map([$this, 'mapToResponse'], $orders);
+
     }
 
     /**
@@ -109,26 +79,7 @@ class OrderService
      */
     public function getOrderById(int $id):?OrderResponse {
         $order = $this->orderRepository->getOrderById($id);
-        if (!$order) {
-            return null;
-        }
-        $items = $order->getItems()->map(function ($item) {
-            return [
-                'productName' => $item->getProduct()->getName(),
-                'quantity' => $item->getQuantity(),
-                'unitPrice' => $item->getUnitPrice(),
-                'totalPrice' => $item->getQuantity() * $item->getUnitPrice(),
-            ];
-        })->getValues();
-        return new OrderResponse(
-            $order->getId(),
-            $order->getStatus(),
-            $order->getCustomer()->getName(),
-            $order->getTotalAmount(),
-            $order->getShippedAt(),
-            $order->getConfirmedAt(),
-            $items
-        );
+        return $order ? $this->mapToResponse($order) : null;
     }
 
     /**
@@ -139,7 +90,7 @@ class OrderService
      */
     public function updateStatusById(int $id, string $status): bool
     {
-        $order = $this->orderRepository->getOrderById($id);
+        $order = $this->orderRepository->find($id);
         if (!$order) {
             return false;
         }
@@ -171,6 +122,29 @@ class OrderService
 
          $order->setStatus($newStatusEnum->value);
         return $this->orderRepository->update($order);
+    }
+
+
+    private function mapToResponse(Order $order): OrderResponse
+    {
+        $items = $order->getItems()->map(function (OrderItem $item) {
+            return [
+                'productName' => $item->getProduct()->getName(),
+                'quantity'    => $item->getQuantity(),
+                'unitPrice'   => $item->getUnitPrice(),
+                'totalPrice'  => (float)$item->getUnitPrice() * $item->getQuantity(),
+            ];
+        })->getValues();
+
+        return new OrderResponse(
+            $order->getId(),
+            $order->getStatus(),
+            $order->getCustomer()?->getName() ?? 'Гость',
+            $order->getTotalAmount(),
+            $order->getShippedAt(),
+            $order->getConfirmedAt(),
+            $items
+        );
     }
     
 }

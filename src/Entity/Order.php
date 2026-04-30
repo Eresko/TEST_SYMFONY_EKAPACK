@@ -29,7 +29,7 @@ class Order
     private StatusOrderEnum $status;
 
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2, options: ['comment' => 'Итоговая сумма'])]
-    private string $total_amount;
+    private string $total_amount = "0.00";
 
     #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true, options: ['comment' => 'Дата подтверждения'])]
     private ?\DateTime $confirmed_at = null;
@@ -51,6 +51,7 @@ class Order
     public function __construct()
     {
         $this->status = StatusOrderEnum::NEW;
+        $this->items = new ArrayCollection();
     }
     
     public function getId(): ?int
@@ -140,5 +141,20 @@ class Order
     public function setUpdateAtValue(): void
     {
         $this->updated_at = new \DateTime();
+    }
+
+
+    public function addItem(Product $product, int $quantity): void
+    {
+        $item = new OrderItem();
+        $item->setOrder($this);
+        $item->setProduct($product);
+        $item->setQuantity($quantity);
+        $item->setUnitPrice($product->getPrice());
+        $totalPrice = $quantity * $product->getPrice();
+        $item->setTotalPrice($totalPrice);
+        $this->items->add($item);
+        $itemTotal = $product->getPrice() * $quantity;
+        $this->total_amount = (string)((float)$this->total_amount + $itemTotal);
     }
 }

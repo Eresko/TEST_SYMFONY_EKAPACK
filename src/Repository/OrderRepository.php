@@ -35,32 +35,13 @@ class OrderRepository extends ServiceEntityRepository
     }
 
 
-    public function get():array
+    public function getOrderByFilter(IndexOrderDto $dto): array
     {
-        return $this->createQueryBuilder('order')
-            ->orderBy('order.id', 'ASC')
-            ->getQuery()
-            ->getResult();
-    }
-
-    /**
-     * @param int $customerId
-     * @param float $totalAmount
-     * @return Order
-     */
-    public function createOrder(int $customerId,float $totalAmount):Order {
-        $customer = $this->entityManager->getReference(Customer::class, $customerId);
-        $orderModel = new Order();
-        $orderModel->setCustomer($customer);
-        $orderModel->setTotalAmount($totalAmount);
-        $this->entityManager->persist($orderModel);
-        $this->entityManager->flush();
-        return $orderModel;
-    }
-
-    public function getOrderByFilter(IndexOrderDto $dto): ArrayCollection
-    {
-        $query = $this->createQueryBuilder('orders');
+        $query = $this->createQueryBuilder('orders')
+            ->select('orders', 'customer', 'items', 'product')
+            ->leftJoin('orders.customer', 'customer')
+            ->leftJoin('orders.items', 'items')
+            ->leftJoin('items.product', 'product');
 
         if ($dto->getStatus()) {
             $query->andWhere('orders.status = :status')
@@ -68,7 +49,7 @@ class OrderRepository extends ServiceEntityRepository
         }
 
         if ($dto->getCustomerId()) {
-            $customer = $this->entityManager->getReference(Order::class, $dto->getCustomerId());
+            $customer = $this->getEntityManager()->getReference(Customer::class, $dto->getCustomerId());
             $query->andWhere('orders.customer = :customer')
                 ->setParameter('customer', $customer);
         }
@@ -83,22 +64,34 @@ class OrderRepository extends ServiceEntityRepository
                 ->setParameter('dateTo', $dto->getDateTo());
         }
 
-        $orders = $query->orderBy('orders.id', 'ASC')
+        return $query->orderBy('orders.id', 'ASC')
             ->getQuery()
             ->getResult();
-
-        return new ArrayCollection($orders);
     }
-    
+
+
+    /**
+     * @param int $id
+     * @return Order|null
+     */
     public function getOrderById(int $id): ?Order {
         return $this->createQueryBuilder('orders')
             ->where('orders.id = :id')
             ->setParameter('id', $id)
-            ->orderBy('orders.id', 'ASC')
+            ->select('orders', 'customer', 'items', 'product')
+            ->leftJoin('orders.customer', 'customer')
+            ->leftJoin('orders.items', 'items')
+            ->leftJoin('items.product', 'product')
             ->getQuery()
             ->getOneOrNullResult();
+
+
     }
 
+    /**
+     * @param Order $order
+     * @return bool
+     */
     public function update(Order $order): bool
     {
         $this->entityManager->persist($order);

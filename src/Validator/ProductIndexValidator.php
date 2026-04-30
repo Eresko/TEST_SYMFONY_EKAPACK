@@ -17,12 +17,7 @@ class ProductIndexValidator
 
     public function validate(array | null $input): ?ProductIndexDto
     {
-        $dto = new ProductIndexDto(
-            $input['category'] ?? null,
-            $input['search'] ?? null,
-            isset($input['perPage']) ? (int)$input['perPage'] : null,
-            isset($input['page']) ? (int)$input['page'] : null
-        );
+
 
         $constraints = new Assert\Collection([
             'category' => [new Assert\Type('string'), new Assert\Optional()],
@@ -36,7 +31,12 @@ class ProductIndexValidator
         if (count($violations) > 0) {
             throw new \InvalidArgumentException('Некорректные входные данные');
         }
+        return new ProductIndexDto(
+            $input['category'] ?? null,
+            $input['search'] ?? null,
+            isset($input['perPage']) ? (int)$input['perPage'] : null,
+            isset($input['page']) ? (int)$input['page'] : null
+        );
 
-        return $dto;
     }
 }

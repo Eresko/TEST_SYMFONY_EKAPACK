@@ -32,33 +32,4 @@ class OrderItemRepository extends ServiceEntityRepository
         parent::__construct($registry, OrderItem::class);
         $this->entityManager = $entityManager;
     }
-
-
-    public function get():array
-    {
-        return $this->createQueryBuilder('order_item')
-            ->orderBy('order_item.id', 'ASC')
-            ->getQuery()
-            ->getResult();
-    }
-
-
-    public function createOrderItem(int $orderId, int $productId, int $quantity,float $unitPrice,float $totalPrice): OrderItem
-    {
-        $order = $this->entityManager->getReference(Order::class, $orderId);
-        $product = $this->entityManager->getReference(Product::class, $productId);
-        $orderItemModel = new OrderItem();
-        $orderItemModel->setOrder($order);
-        $orderItemModel->setProduct($product);
-        $orderItemModel->setQuantity($quantity);
-        $orderItemModel->setUnitPrice((string)$unitPrice);
-        $orderItemModel->setTotalPrice((string)$totalPrice);
-        $this->entityManager->persist($orderItemModel);
-        $this->entityManager->flush();
-
-        return $orderItemModel;
-
-
-    }
-
 }

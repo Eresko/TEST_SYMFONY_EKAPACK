@@ -23,31 +23,18 @@ use Doctrine\Common\Collections\ArrayCollection;
 class ProductRepository extends ServiceEntityRepository
 {
 
-    private FinderInterface $finder;
-    private Client $elasticaClient;
-    protected EntityManagerInterface $entityManager;
 
-    public function __construct(ManagerRegistry $registry, EntityManagerInterface $entityManager)
+    public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Product::class);
-        $this->entityManager = $entityManager;
     }
 
-
-    public function get():array
-    {
-        return $this->createQueryBuilder('product')
-            ->orderBy('product.name', 'ASC')
-            ->getQuery()
-            ->getResult();
-    }
-
-    public function getByFilterAndSearch(ProductIndexDto $dto):ArrayCollection
+    public function getByFilterAndSearch(ProductIndexDto $dto):array
     {
         $query = $this->createQueryBuilder('product');
 
         if ($dto->getCategory()) {
-            $query->where('product.product = :category')
+            $query->andWhere('product.product = :category')
                 ->setParameter('category', $dto->getCategory());
         }
         if ($dto->getSearch()) {
@@ -61,34 +48,9 @@ class ProductRepository extends ServiceEntityRepository
             $query->setParameter('search', $search);
         }
 
-        return new ArrayCollection($query->orderBy('product.name', 'ASC')
+        return $query->orderBy('product.name', 'ASC')
             ->getQuery()
-            ->getResult());
-    }
-    
-    public function getProductById(int $id):?Product
-    {
-        return $this->createQueryBuilder('product')
-            ->where('product.id = :id')
-                ->setParameter('id', $id)
-            ->orderBy('product.name', 'ASC')
-            ->getQuery()
-            ->getOneOrNullResult();
-    }
-
-    public function decreaseStock(int $productId, int $quantity): bool
-    {
-        $updated = $this->entityManager->createQueryBuilder()
-            ->update(Product::class, 'product')
-            ->set('product.stock_quantity', 'product.stock_quantity - :quantity')
-            ->where('product.id = :id')
-            ->andWhere('product.stock_quantity >= :quantity')
-            ->setParameter('id', $productId)
-            ->setParameter('quantity', $quantity)
-            ->getQuery()
-            ->execute();
-
-        return $updated > 0;
+            ->getResult();
     }
 
 }

@@ -21,33 +21,13 @@ use Elastica\Client;
 class CustomerRepository extends ServiceEntityRepository
 {
 
-    private FinderInterface $finder;
-    private Client $elasticaClient;
+
     protected EntityManagerInterface $entityManager;
 
-    public function __construct(ManagerRegistry $registry, EntityManagerInterface $entityManager)
+    public function __construct(ManagerRegistry $registry)
     {
-        $this->entityManager = $entityManager;
+        parent::__construct($registry, Customer::class);
     }
 
-
-    public function get():array
-    {
-        return $this->createQueryBuilder('customer')
-            ->orderBy('customer.name', 'ASC')
-            ->getQuery()
-            ->getResult();
-    }
-
-
-    public function getCustomerById(int $id):?Customer
-    {
-        return $this->createQueryBuilder('customer')
-            ->where('customer.id = :id')
-            ->setParameter('id', $id)
-            ->orderBy('customer.name', 'ASC')
-            ->getQuery()
-            ->getOneOrNullResult();
-    }
 
 }
